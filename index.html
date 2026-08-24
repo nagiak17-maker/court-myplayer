@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<title>COURT // MYPLAYER</title>
+<style>
+:root{--bg:#080808;--panel:#111;--panel2:#171717;--red:#e10600;--white:#f4f4f4;--muted:#999;--line:#2b2b2b}
+*{box-sizing:border-box}body{margin:0;background:#050505;color:var(--white);font-family:Arial,Helvetica,sans-serif;letter-spacing:.02em}
+button,input,textarea{font:inherit}button{color:#fff;background:#181818;border:1px solid #3a3a3a;padding:13px 14px;border-radius:2px;font-weight:800}button:active{transform:scale(.98)}
+.app{max-width:480px;margin:auto;min-height:100vh;background:linear-gradient(145deg,#0a0a0a,#151515);padding-bottom:78px}
+header{padding:20px 18px 8px;display:flex;justify-content:space-between;align-items:center}.brand{font-weight:900;font-size:18px}.brand b{color:var(--red)}
+main{padding:10px 16px 24px}.screen{display:none}.screen.active{display:block}
+.hero{position:relative;min-height:275px;background:linear-gradient(135deg,#191919,#080808);border:1px solid #333;overflow:hidden;padding:18px}
+.hero:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 25px,rgba(255,255,255,.025) 26px 27px);pointer-events:none}
+.card-photo{position:absolute;right:12px;bottom:0;width:48%;height:88%;object-fit:cover;object-position:center top;filter:contrast(1.05)}
+.card-copy{position:relative;z-index:2;width:58%}.ovr{font-size:64px;line-height:.9;font-weight:900}.label{font-size:11px;color:#bbb;font-weight:800}.name{font-size:22px;font-weight:900;margin-top:12px}.pos{margin-top:5px;color:#ddd}.red{color:var(--red)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.tile{background:#121212;border:1px solid #333;padding:18px;min-height:105px;text-align:left}.tile strong{display:block;font-size:17px;margin-top:7px}.tile small{color:#888}
+.section-title{font-size:12px;color:#aaa;font-weight:900;margin:22px 0 8px;text-transform:uppercase}
+.panel{background:#111;border:1px solid #2d2d2d;padding:14px;margin-bottom:10px}.row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252525;padding:11px 0}.row:last-child{border:0}.stat{font-weight:900}.bar{height:5px;background:#282828;margin-top:6px}.bar i{display:block;height:100%;background:var(--red)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);display:grid;grid-template-columns:repeat(5,1fr);background:#0c0c0c;border-top:1px solid #333;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;background:#0c0c0c;padding:12px 3px;font-size:10px;color:#888}nav button.active{color:#fff;background:#151515;border-top:2px solid var(--red)}
+input,textarea,select{width:100%;background:#0b0b0b;border:1px solid #363636;color:#fff;padding:12px;border-radius:2px;margin-top:6px}textarea{min-height:80px}
+.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wide{width:100%;margin-top:10px;background:var(--red);border-color:var(--red)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.choice.selected{border-color:var(--red);background:#260a09}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-120px);background:#e10600;color:#fff;padding:12px 18px;font-weight:900;z-index:50;transition:.25s}.toast.show{transform:translateX(-50%) translateY(0)}
+.onboard{position:fixed;inset:0;background:#050505;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}.onboard.hide{display:none}.onboard-box{width:min(430px,100%);border:1px solid #333;padding:22px;background:#101010}.onboard h1{font-size:32px;margin:0 0 5px}.step{display:none}.step.active{display:block}.preview{width:130px;height:170px;object-fit:cover;background:#222;border:1px solid #444;display:block;margin:10px auto}
+.history-item{padding:12px 0;border-bottom:1px solid #292929}.history-item:last-child{border:0}.pill{display:inline-block;padding:4px 7px;border:1px solid #444;font-size:10px;margin-right:5px}.empty{color:#777;text-align:center;padding:28px}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="onboard" id="onboard">
+ <div class="onboard-box">
+  <div class="step active" data-step="1"><div class="label">MYPLAYER / STEP 01</div><h1>CREATE PLAYER</h1><p>自分専用のデジタルバスケノートを作成。</p><label>PLAYER NAME<input id="setupName" placeholder="YOUR NAME"></label><button class="wide" onclick="nextStep(2)">NEXT</button></div>
+  <div class="step" data-step="2"><div class="label">MYPLAYER / STEP 02</div><h1>PROFILE</h1><div class="formrow"><label>POSITION<select id="setupPos"><option>PG</option><option>SG</option><option>SF</option><option>PF</option><option>C</option></select></label><label>NUMBER<input id="setupNum" value="50" inputmode="numeric"></label></div><label>PHOTO<input id="setupPhoto" type="file" accept="image/*"></label><img id="setupPreview" class="preview" alt=""></div><button class="wide" onclick="finishSetup()">CREATE PLAYER</button></div>
+ </div>
+</div>
+
+<div class="app">
+<header><div class="brand">COURT <b>//</b> MYPLAYER</div><div class="label" id="headerOvr">OVR 60</div></header>
+<main>
+<section id="home" class="screen active">
+ <div class="hero"><img id="homePhoto" class="card-photo" alt=""><div class="card-copy"><div class="label">MYPLAYER</div><div class="ovr" id="homeOvr">60</div><div class="label">OVERALL</div><div class="name" id="homeName">YOUR NAME</div><div class="pos" id="homePos">PG • #50</div></div></div>
+ <div class="grid"><button class="tile" onclick="show('training')"><span class="red">＋</span><strong>TRAINING</strong><small>練習を記録</small></button><button class="tile" onclick="show('games')"><span class="red">＋</span><strong>GAMES</strong><small>試合を記録</small></button></div>
+ <div class="section-title">RECENT ACTIVITY</div><div class="panel" id="recent"></div>
+</section>
+
+<section id="player" class="screen">
+ <div class="section-title">PLAYER CARD</div><div class="hero"><img id="playerPhoto" class="card-photo" alt=""><div class="card-copy"><div class="label">MYPLAYER</div><div class="ovr" id="playerOvr">60</div><div class="label">OVR</div><div class="name" id="playerName">YOUR NAME</div><div class="pos" id="playerPos">PG • #50</div></div></div>
+ <div class="section-title">ATTRIBUTES</div><div class="panel" id="attrs"></div>
+ <div class="panel"><button class="wide" onclick="document.getElementById('changePhoto').click()">CHANGE PHOTO</button><input id="changePhoto" type="file" accept="image/*" hidden></div>
+</section>
+
+<section id="training" class="screen">
+ <div class="section-title">TRAINING</div><div class="panel">
+  <div class="label">CATEGORY</div><div class="choices" id="trainCats"></div>
+  <div class="label" style="display:block;margin-top:16px">TIME / MINUTES</div><input id="trainTime" type="number" min="1" value="30">
+  <div class="label" style="display:block;margin-top:16px">QUALITY</div><div class="choices" id="quality"></div>
+  <label style="display:block;margin-top:16px">MEMO<textarea id="trainMemo" placeholder="今日の感触、課題など"></textarea></label>
+  <button class="wide" onclick="saveTraining()">COMPLETE TRAINING</button>
+ </div>
+ <div class="section-title">HISTORY</div><div class="panel" id="trainingHistory"></div>
+</section>
+
+<section id="games" class="screen">
+ <div class="section-title">GAME STATS</div><div class="panel">
+  <label>OPPONENT<input id="opp" placeholder="TEAM / OPPONENT"></label>
+  <div class="choices"><button id="winBtn" class="choice selected" onclick="setResult('WIN')">WIN</button><button id="lossBtn" class="choice" onclick="setResult('LOSS')">LOSS</button></div>
+  <div class="formrow"><label>PTS<input id="pts" type="number" value="0"></label><label>REB<input id="reb" type="number" value="0"></label><label>AST<input id="ast" type="number" value="0"></label><label>STL<input id="stl" type="number" value="0"></label><label>BLK<input id="blk" type="number" value="0"></label><label>TO<input id="to" type="number" value="0"></label></div>
+  <div class="formrow"><label>FG MADE<input id="fgm" type="number" value="0"></label><label>FG ATT<input id="fga" type="number" value="0"></label><label>3P MADE<input id="tpm" type="number" value="0"></label><label>3P ATT<input id="tpa" type="number" value="0"></label></div>
+  <label>MEMO<textarea id="gameMemo"></textarea></label><button class="wide" onclick="saveGame()">SAVE GAME</button>
+ </div>
+ <div class="section-title">RECENT GAMES</div><div class="panel" id="gameHistory"></div>
+</section>
+
+<section id="trophies" class="screen">
+ <div class="section-title">TROPHIES</div><div class="panel" id="trophiesList"></div>
+</section>
+</main>
+<nav>
+ <button data-nav="home" class="active" onclick="show('home')">HOME</button><button data-nav="player" onclick="show('player')">PLAYER</button><button data-nav="training" onclick="show('training')">TRAIN</button><button data-nav="games" onclick="show('games')">GAMES</button><button data-nav="trophies" onclick="show('trophies')">TROPHY</button>
+</nav>
+</div>
+
+<script>
+const KEY='court_myplayer_v1';
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{name:'YOUR NAME',pos:'PG',num:'50',photo:'',ovr:60,attrs:{Shooting:60,Finishing:60,'Ball Handle':60,Passing:60,Defense:60,Speed:60,Stamina:60},training:[],games:[],trophies:{}};
+let result='WIN',trainCat='SHOOTING',quality=3;
+const cats=['SHOOTING','FINISHING','BALL HANDLE','PASSING','DEFENSE','PHYSICAL'];
+const attrMap={SHOOTING:'Shooting',FINISHING:'Finishing','BALL HANDLE':'Ball Handle',PASSING:'Passing',DEFENSE:'Defense',PHYSICAL:'Speed'};
+function persist(){localStorage.setItem(KEY,JSON.stringify(state))}
+function toast(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1600)}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===id));render()}
+function nextStep(n){document.querySelectorAll('.step').forEach(s=>s.classList.toggle('active',s.dataset.step==n))}
+function finishSetup(){state.name=document.getElementById('setupName').value.trim()||'YOUR NAME';state.pos=document.getElementById('setupPos').value;state.num=document.getElementById('setupNum').value||'50';const f=document.getElementById('setupPhoto').files[0];if(f){const r=new FileReader();r.onload=()=>{state.photo=r.result;persist();closeOnboard()};r.readAsDataURL(f)}else{persist();closeOnboard()}}
+function closeOnboard(){document.getElementById('onboard').classList.add('hide');render();toast('PLAYER CREATED')}
+document.getElementById('changePhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.photo=r.result;persist();render();toast('PHOTO UPDATED')};r.readAsDataURL(f)}
+function setResult(v){result=v;document.getElementById('winBtn').classList.toggle('selected',v==='WIN');document.getElementById('lossBtn').classList.toggle('selected',v==='LOSS')}
+function saveTraining(){let min=Math.max(1,+document.getElementById('trainTime').value||0);let gain=Math.min(3,Math.max(.1,min/30*(quality/3)*.8));let a=attrMap[trainCat];state.attrs[a]=Math.min(99,Math.round((state.attrs[a]+gain)*10)/10);state.ovr=calcOvr();state.training.unshift({date:new Date().toLocaleDateString('ja-JP'),cat:trainCat,min,quality,memo:document.getElementById('trainMemo').value,gain:+gain.toFixed(1)});state.training=state.training.slice(0,30);persist();document.getElementById('trainMemo').value='';toast(`${a} +${gain.toFixed(1)} / OVR ${state.ovr}`);render()}
+function calcOvr(){let a=state.attrs;let v=a['Ball Handle']*.25+a.Passing*.2+a.Shooting*.2+a.Defense*.15+a.Finishing*.1+a.Speed*.1;return Math.round(v)}
+function saveGame(){state.games.unshift({date:new Date().toLocaleDateString('ja-JP'),opp:document.getElementById('opp').value||'UNKNOWN',result,pts:+pts.value,reb:+reb.value,ast:+ast.value,stl:+stl.value,blk:+blk.value,to:+window.to.value,fgm:+fgm.value,fga:+fga.value,tpm:+tpm.value,tpa:+tpa.value,memo:gameMemo.value});state.games=state.games.slice(0,50);persist();toast('GAME SAVED');document.querySelectorAll('#games input[type=number]').forEach(x=>x.value=0);document.getElementById('opp').value='';render()}
+function render(){let p=state.photo||'';['homePhoto','playerPhoto'].forEach(id=>{const e=document.getElementById(id);e.src=p;e.style.display=p?'block':'none'});['homeOvr','playerOvr','headerOvr'].forEach(id=>document.getElementById(id).textContent=id==='headerOvr'?`OVR ${state.ovr}`:state.ovr);['homeName','playerName'].forEach(id=>document.getElementById(id).textContent=state.name);['homePos','playerPos'].forEach(id=>document.getElementById(id).textContent=`${state.pos} • #${state.num}`);
+ document.getElementById('attrs').innerHTML=Object.entries(state.attrs).map(([k,v])=>`<div class="row"><div><b>${k.toUpperCase()}</b><div class="bar" style="width:170px"><i style="width:${v}%"></i></div></div><span class="stat">${Math.round(v)}</span></div>`).join('');
+ document.getElementById('trainCats').innerHTML=cats.map(c=>`<button class="${trainCat===c?'choice selected':'choice'}" onclick="trainCat='${c}';render()">${c}</button>`).join('');
+ document.getElementById('quality').innerHTML=[1,2,3,4,5].map(n=>`<button class="${quality===n?'choice selected':'choice'}" onclick="quality=${n};render()">★${n}</button>`).join('');
+ document.getElementById('trainingHistory').innerHTML=state.training.length?state.training.slice(0,8).map(x=>`<div class="history-item"><b>${x.cat}</b> <span class="pill">${x.min} MIN</span><span class="pill">+${x.gain}</span><br><small>${x.date} / ${'★'.repeat(x.quality)}</small>${x.memo?`<div style="color:#aaa;margin-top:5px">${esc(x.memo)}</div>`:''}</div>`).join(''):'<div class="empty">NO TRAINING YET</div>';
+ document.getElementById('gameHistory').innerHTML=state.games.length?state.games.slice(0,8).map(x=>`<div class="history-item"><b>${esc(x.opp)}</b> <span class="pill">${x.result}</span><br><b>${x.pts} PTS</b> / ${x.reb} REB / ${x.ast} AST / ${x.stl} STL / ${x.blk} BLK / ${x.to} TO<br><small>${x.date} • FG ${x.fgm}/${x.fga} • 3P ${x.tpm}/${x.tpa}</small></div>`).join(''):'<div class="empty">NO GAMES YET</div>';
+ document.getElementById('recent').innerHTML=(state.training.length||state.games.length)?[...state.training.slice(0,3).map(x=>`<div class="row"><span>TRAIN / ${x.cat}</span><b>+${x.gain}</b></div>`),...state.games.slice(0,3).map(x=>`<div class="row"><span>GAME / ${esc(x.opp)}</span><b>${x.result}</b></div>`)].slice(0,5).join(''):'<div class="empty">START WITH YOUR FIRST TRAINING</div>';
+ const trophies=[['first_training','FIRST TRAINING',state.training.length>0],['first_game','FIRST GAME',state.games.length>0],['ovr75','OVR 75',state.ovr>=75],['ovr80','OVR 80',state.ovr>=80],['ten_games','10 GAMES',state.games.length>=10],['100min','100 TRAINING MIN',state.training.reduce((s,x)=>s+x.min,0)>=100],['20pts','20 POINTS',state.games.some(x=>x.pts>=20)]];
+ document.getElementById('trophiesList').innerHTML=trophies.map(x=>`<div class="row"><span>${x[2]?'✓':'○'} &nbsp; ${x[1]}</span><span class="${x[2]?'red':''}">${x[2]?'UNLOCKED':'LOCKED'}</span></div>`).join('');
+ persist()
+}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+if(localStorage.getItem(KEY))document.getElementById('onboard').classList.add('hide');render();
+</script>
+</body>
+</html>
